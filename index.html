@@ -27,9 +27,13 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+@media (display-mode:standalone){#app{height:100lvh}}
+#scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:16px}
 .wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:0;position:relative;overflow:hidden}
+header{flex:none;background:var(--band);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:0;position:relative;overflow:hidden}
 header::after{content:"";position:absolute;right:-40px;top:-50px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.08);pointer-events:none}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:1}
 h1{font-family:Fredoka,Archivo,sans-serif;font-weight:700;font-size:clamp(36px,9vw,46px);line-height:1;letter-spacing:-.01em;margin:0;display:flex;align-items:center;gap:10px}
@@ -73,13 +77,13 @@ ul.list{list-style:none;margin:0;padding:0}
 .vacio{text-align:center;padding:40px 12px;color:var(--muted)}
 .vacio svg{width:130px;height:110px;display:block;margin:0 auto 10px}
 .vacio b{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
-#carro{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:5;padding-bottom:10px}
+#carro{flex:none;padding:8px 0;background:var(--bg)}
 #carro .wrap{display:flex}
 #carro button{flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:var(--bg);box-shadow:0 8px 20px rgba(60,20,0,.25)}
 #carro b{background:var(--band);color:#fff;border-radius:99px;padding:2px 10px;margin-right:6px}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+nav{flex:none;background:var(--bg);border-top:1px solid var(--line);padding-bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 10px))}
 nav .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-nav button{font:inherit;font-size:13px;font-weight:600;background:none;border:0;color:var(--muted);height:64px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button{font:inherit;font-size:13px;font-weight:600;background:none;border:0;color:var(--muted);height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav button svg{width:24px;height:24px}
 nav button[aria-current=page]{color:var(--band)}
 .titulo{font-family:Fredoka,Archivo,sans-serif;font-size:30px;line-height:1.1;margin:18px 0 12px}
@@ -129,11 +133,12 @@ details.trip p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .prev.peso .dos{grid-column:1/-1}
 .linkbtn{background:none;border:0;color:var(--deep);font:inherit;font-weight:700;margin-top:16px;cursor:pointer;padding:8px 0;display:block}
 .peligro{background:none;border:0;color:var(--up);font:inherit;font-weight:600;margin-top:16px;cursor:pointer;padding:8px 0}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;z-index:30;max-width:calc(100% - 32px);font-size:15px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;z-index:30;max-width:calc(100% - 32px);font-size:15px}
 #toast button{background:none;border:0;color:var(--sun);font:inherit;font-weight:700;cursor:pointer;min-height:36px}
 </style>
 </head>
 <body>
+<div id="app">
 <header><div class="wrap">
   <div class="top">
     <div><h1><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 15h26l-3 17a3 3 0 0 1-3 2.5H13A3 3 0 0 1 10 32z" fill="#fff"/><path d="M13 15l5-9M27 15l-5-9" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/><path d="M15 21v8M20 21v8M25 21v8" stroke="#ea580c" stroke-width="2.4" stroke-linecap="round"/></svg>Comprista</h1><div class="sub" id="estado">Conectando…</div></div>
@@ -146,6 +151,7 @@ details.trip p{margin:8px 0 0;font-size:14px;color:var(--muted)}
   </div>
 </div></header>
 
+<div id="scroll">
 <div class="addzone" id="zonaAdd"><div class="wrap">
   <form class="add" id="fAdd" autocomplete="off"><input id="nuevo" list="sugs" placeholder="Apuntar en General…" aria-label="Producto que falta" maxlength="60"><button class="btn naranja" type="submit">Añadir</button></form>
   <datalist id="sugs"></datalist>
@@ -157,6 +163,7 @@ details.trip p{margin:8px 0 0;font-size:14px;color:var(--muted)}
   <section id="vCompras" hidden></section>
   <section id="vPrecios" hidden></section>
 </main>
+</div>
 
 <div id="carro" hidden><div class="wrap"><button class="btn" id="bFin"><span><b id="carroN">0</b>en el carro</span><span>Finalizar compra →</span></button></div></div>
 
@@ -165,6 +172,7 @@ details.trip p{margin:8px 0 0;font-size:14px;color:var(--muted)}
   <button data-t="compras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Compras</button>
   <button data-t="precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Precios</button>
 </div></nav>
+</div>
 
 <div id="velo" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" hidden></div>
@@ -384,7 +392,7 @@ let enviando=false;
 $('#fAdd').addEventListener('submit',async e=>{e.preventDefault();if(!db||!canWrite||enviando)return;const i=$('#nuevo');const v=i.value;if(!v.trim())return;i.value='';enviando=true;try{await anadir(v)}finally{enviando=false}});
 $('#perfil').addEventListener('click',elegirPerfil);
 $('#listas').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;lista=b.dataset.l;document.querySelectorAll('#listas .tab').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));if(tab!=='lista')irA('lista');renderLista();renderCarro()});
-function irA(t){tab=t;document.querySelectorAll('nav [data-t]').forEach(x=>{if(x.dataset.t===t)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});$('#vLista').hidden=t!=='lista';$('#vCompras').hidden=t!=='compras';$('#vPrecios').hidden=t!=='precios';$('#zonaAdd').hidden=t!=='lista';renderCarro();scrollTo(0,0)}
+function irA(t){tab=t;document.querySelectorAll('nav [data-t]').forEach(x=>{if(x.dataset.t===t)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});$('#vLista').hidden=t!=='lista';$('#vCompras').hidden=t!=='compras';$('#vPrecios').hidden=t!=='precios';$('#zonaAdd').hidden=t!=='lista';renderCarro();$('#scroll').scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)irA(b.dataset.t)});
 $('#bFin').addEventListener('click',abrirFin);
 document.addEventListener('click',e=>{
