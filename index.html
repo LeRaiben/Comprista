@@ -38,6 +38,12 @@ header::after{content:"";position:absolute;right:-40px;top:-50px;width:220px;hei
 h1{font-family:Fredoka,Archivo,sans-serif;font-weight:700;font-size:clamp(36px,9vw,46px);line-height:1;letter-spacing:-.01em;margin:0;display:flex;align-items:center;gap:10px}
 h1 svg{width:40px;height:40px;flex:none}
 .sub{opacity:.9;font-size:14px;margin-top:4px}
+.acc{display:flex;align-items:center;gap:8px}
+#campana{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;cursor:pointer}
+#campana svg{width:22px;height:22px}
+#campana.on{background:var(--sun);color:var(--sunink)}
+#campana.on svg path:first-child{fill:currentColor}
+@media(max-width:390px){#perfilNom{display:none}#perfil{padding:6px}h1{font-size:34px}h1 svg{width:32px;height:32px}}
 #perfil{font:inherit;font-weight:700;font-size:15px;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:99px;padding:6px 14px 6px 6px;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
 .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:var(--sun);color:var(--sunink);flex:none}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:18px;position:relative;z-index:1}
@@ -141,7 +147,7 @@ details.trip p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 <header><div class="wrap">
   <div class="top">
     <div><h1><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 15h26l-3 17a3 3 0 0 1-3 2.5H13A3 3 0 0 1 10 32z" fill="#fff"/><path d="M13 15l5-9M27 15l-5-9" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/><path d="M15 21v8M20 21v8M25 21v8" stroke="#ea580c" stroke-width="2.4" stroke-linecap="round"/></svg>Comprista</h1><div class="sub" id="estado">Conectando…</div></div>
-    <button id="perfil" aria-label="Cambiar de perfil"><span class="av" id="perfilAv">?</span><span id="perfilNom">Quién soy</span></button>
+    <div class="acc"><button id="campana" aria-label="Avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></button><button id="perfil" aria-label="Cambiar de perfil"><span class="av" id="perfilAv">?</span><span id="perfilNom">Quién soy</span></button></div>
   </div>
   <div class="tabs" id="listas">
     <button class="tab" data-l="" aria-pressed="true">General<small id="n-">0</small></button>
@@ -397,6 +403,37 @@ async function borrarCompra(){
 }
 async function cambiarCada(d){const c=Math.min(30,Math.max(1,(cfg.cada||6)+d));if(c===cfg.cada)return;cfg={...cfg,cada:c};renderPrecios();try{await db.doc('config/ajustes').set({cada:c,revisado:{...(cfg.revisado||{})}})}catch(e){fallo(e)}}
 
+/* ---------- avisos ---------- */
+const VAPID='BIF0AI7TyA6qu5SxeoLtToVJHvedwn5Xe1bXmZ45iQ82lJeYd_R3B-XxDjiHT3QLjx6UE-WhAcmebwu_iJ5QoGI';
+const avisosPosibles=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const claveBytes=b=>{const p='='.repeat((4-b.length%4)%4);const r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function suscripcion(){if(!avisosPosibles())return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+async function estadoAvisos(){if(!avisosPosibles())return 'no';if(Notification.permission==='denied')return 'bloq';const s=await suscripcion();return s&&Notification.permission==='granted'?'on':'off'}
+async function pintarCampana(){let e='no';try{e=await estadoAvisos()}catch(x){}const b=$('#campana');b.dataset.e=e;b.classList.toggle('on',e==='on');b.setAttribute('aria-label',e==='on'?'Avisos activados':'Activar avisos')}
+async function guardarSub(s){if(!db?.sb||!s)return;const {error}=await db.sb.rpc('guardar_aviso',{p_sub:s.toJSON(),p_perfil:perfil});if(error)throw error}
+function hojaAvisos(){
+  const e=$('#campana').dataset.e||'no';
+  const ios=/iPhone|iPad/.test(navigator.userAgent);
+  if(e==='no')abrir(`<h2>Avisos</h2><p>${ios?'En iPhone los avisos solo funcionan con Comprista añadida a la pantalla de inicio. Ábrela desde su icono y vuelve a tocar la campana.':'Este navegador no permite avisos. Prueba a abrir Comprista con Chrome.'}</p><div class="acts"><button class="btn naranja" data-a="cerrar">Vale</button></div>`);
+  else if(e==='bloq')abrir(`<h2>Avisos bloqueados</h2><p>Los avisos de Comprista están bloqueados en este móvil. Actívalos en los ajustes de notificaciones del móvil y vuelve a tocar la campana.</p><div class="acts"><button class="btn naranja" data-a="cerrar">Vale</button></div>`);
+  else if(e==='on')abrir(`<h2>Avisos activados</h2><p>Te avisamos cuando alguien apunte algo, como mucho una vez cada 2 minutos. Lo que apuntes tú no te avisa.</p><div class="acts"><button class="btn ghost" data-a="desactivarAvisos">Desactivar</button><button class="btn naranja" data-a="cerrar">Vale</button></div>`);
+  else abrir(`<h2>¿Te avisamos?</h2><p>Recibe un aviso en este móvil cuando alguien de la familia apunte algo. Como mucho uno cada 2 minutos, y nunca por lo que apuntes tú.</p><div class="acts"><button class="btn ghost" data-a="cerrar">Ahora no</button><button class="btn naranja" data-a="activarAvisos">Activar avisos</button></div>`);
+}
+async function activarAvisos(){
+  const pedir=Notification.requestPermission();
+  cerrar();
+  try{
+    if(await pedir!=='granted'){toast('No se han activado los avisos');return}
+    const reg=await navigator.serviceWorker.ready;
+    let s=await reg.pushManager.getSubscription();
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:claveBytes(VAPID)});
+    await guardarSub(s);toast('Avisos activados');
+  }catch(x){toast('No se han podido activar los avisos')}
+  finally{pintarCampana()}
+}
+async function desactivarAvisos(){cerrar();try{const s=await suscripcion();if(s){await db?.sb?.rpc('quitar_aviso',{p_endpoint:s.endpoint});await s.unsubscribe()}toast('Avisos desactivados')}catch(x){toast('No se han podido desactivar')}pintarCampana()}
+$('#campana').addEventListener('click',hojaAvisos);
+
 /* ---------- eventos ---------- */
 let enviando=false;
 $('#fAdd').addEventListener('submit',async e=>{e.preventDefault();if(!db||!canWrite||enviando)return;const i=$('#nuevo');const v=i.value;if(!v.trim())return;i.value='';enviando=true;try{await anadir(v)}finally{enviando=false}});
@@ -407,7 +444,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 $('#bFin').addEventListener('click',abrirFin);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;const id=el.closest('[data-id]')?.dataset.id;
-  if(a==='perfil'){perfil=el.dataset.n;try{localStorage.setItem('comprista-perfil',perfil)}catch(x){}pintarPerfil();cerrar();return}
+  if(a==='perfil'){perfil=el.dataset.n;try{localStorage.setItem('comprista-perfil',perfil)}catch(x){}pintarPerfil();cerrar();suscripcion().then(guardarSub).catch(()=>{});return}
   if(!db)return;
   if(a==='tick'&&canWrite)tick(id);
   else if(a==='editar'&&canWrite)editar(id);
@@ -427,29 +464,19 @@ document.addEventListener('click',e=>{
   else if(a==='borrar')borrar(el);
   else if(a==='pedirBorrarCompra')pedirBorrarCompra(el.dataset.cid);
   else if(a==='borrarCompra')borrarCompra();
+  else if(a==='activarAvisos')activarAvisos();
+  else if(a==='desactivarAvisos')desactivarAvisos();
   else if(a==='menos'&&canWrite)cambiarCada(-1);
   else if(a==='mas'&&canWrite)cambiarCada(1);
 });
 
 /* ---------- arranque ---------- */
 /* Alto real visible: algunos iOS 26 calculan mal la pantalla en apps de inicio */
-function medir(){
-  const mk=css=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:-9px;top:0;width:1px;visibility:hidden;'+css;document.body.appendChild(d);const r=d.getBoundingClientRect();d.remove();return r};
-  return {ih:innerHeight,oh:outerHeight,vv:window.visualViewport?Math.round(visualViewport.height):0,vvTop:window.visualViewport?Math.round(visualViewport.offsetTop):0,sh:screen.height,sw:screen.width,ch:document.documentElement.clientHeight,
-    vh:Math.round(mk('height:100vh').height),svh:Math.round(mk('height:100svh').height),lvh:Math.round(mk('height:100lvh').height),dvh:Math.round(mk('height:100dvh').height),
-    eTop:Math.round(mk('height:env(safe-area-inset-top,0px)').height),eBot:Math.round(mk('height:env(safe-area-inset-bottom,0px)').height),
-    fixBot:Math.round(mk('top:auto;bottom:0;height:1px').bottom),solo:!!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)};
-}
-function diag(){
-  if(perfil!=='Rubén')return;const m=medir();let d=$('#diag');
-  if(!d){d=document.createElement('div');d.id='diag';d.style.cssText='font:12px/1.4 ui-monospace,monospace;color:var(--muted);padding:8px 0;white-space:normal;overflow-wrap:anywhere';$('main').prepend(d)}
-  d.textContent='diag '+Object.entries(m).map(([k,v])=>k+'='+v).join(' ');
-}
 function ajustarAlto(){
   const h=innerHeight;
   document.documentElement.style.setProperty('--appH',h+'px');
 }
-ajustarAlto();addEventListener('resize',ajustarAlto);setTimeout(diag,1500);addEventListener('orientationchange',()=>setTimeout(ajustarAlto,300));
+ajustarAlto();addEventListener('resize',ajustarAlto);addEventListener('orientationchange',()=>setTimeout(ajustarAlto,300));
 pintarPerfil();render();
 if(!perfil)elegirPerfil();
 const timer=setTimeout(()=>{if(!ok.p||!ok.c)estado('Sin conexión todavía')},10000);
@@ -485,7 +512,7 @@ function crearDb(){
     const r=m.eventType==='DELETE'?m.old:m.new;if(!r||!r.col)return;
     if(m.eventType==='DELETE')mapa(r.col).delete(r.id);else mapa(r.col).set(r.id,r.data);emitir(r.col)}).subscribe(st=>{if(st==='SUBSCRIBED'&&cargado)cargar().catch(()=>{})});
   setInterval(()=>{if(document.visibilityState==='visible')cargar().catch(()=>{})},30000);
-  return {collection:col,doc:p=>{const [c,id]=p.split('/');return ref(c,id)},cargar};
+  return {collection:col,doc:p=>{const [c,id]=p.split('/');return ref(c,id)},cargar,sb};
 }
 (async()=>{
   db=crearDb();
@@ -496,6 +523,7 @@ function crearDb(){
   db.collection('compras').onSnapshot(s=>{compras=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){ok.c=true;listo()}else if(s.size)ok.c=true;render()},err);
   db.doc('config/ajustes').onSnapshot(s=>{if(s.exists){const d=s.data();cfg={cada:d.cada||6,revisado:{...(d.revisado||{})}}}renderPrecios()},()=>{});
   try{await db.cargar()}catch(e){err(e)}
+  pintarCampana();suscripcion().then(s=>{if(s&&Notification.permission==='granted')return guardarSub(s)}).catch(()=>{});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')db.cargar().then(listo).catch(()=>estado('Sin conexión'))});
 })();
