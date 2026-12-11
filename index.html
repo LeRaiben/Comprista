@@ -523,6 +523,11 @@ function crearDb(){
   db.collection('compras').onSnapshot(s=>{compras=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){ok.c=true;listo()}else if(s.size)ok.c=true;render()},err);
   db.doc('config/ajustes').onSnapshot(s=>{if(s.exists){const d=s.data();cfg={cada:d.cada||6,revisado:{...(d.revisado||{})}}}renderPrecios()},()=>{});
   try{await db.cargar()}catch(e){err(e)}
+  /* Se actualiza sola: si hay una versión nueva publicada, recarga */
+  const VERSION='9';
+  const comprobarVersion=async()=>{try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==VERSION&&$('#velo').hidden){(await navigator.serviceWorker?.getRegistration())?.update();location.reload()}}catch(x){}};
+  comprobarVersion();setInterval(()=>{if(document.visibilityState==='visible')comprobarVersion()},5*60000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')comprobarVersion()});
   pintarCampana();suscripcion().then(s=>{if(s&&Notification.permission==='granted')return guardarSub(s)}).catch(()=>{});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')db.cargar().then(listo).catch(()=>estado('Sin conexión'))});
