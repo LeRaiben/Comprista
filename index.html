@@ -238,7 +238,7 @@ function renderCompras(){
   v.innerHTML=`<h2 class="titulo">Compras</h2><div class="stats"><div class="stat"><small>Este mes</small><b class="mono">${eur(estemes)}</b></div><div class="stat"><small>Media Mercadona</small><b class="mono">${eur(media('mercadona'))}</b></div><div class="stat"><small>Media Carrefour</small><b class="mono">${eur(media('carrefour'))}</b></div></div>
   <div class="sec">Gasto por mes</div><div class="bars">${meses.map(m=>`<div class="bar"><span>${esc(m.l)}</span><span><i style="width:${(m.v/max*100).toFixed(1)}%"></i></span><span class="mono">${eur(m.v)}</span></div>`).join('')}</div>
   <div class="sec">Últimas compras</div>${ls.map(c=>{const its=(c.items||[]).map(id=>prods.get(id)?.nombre).filter(Boolean);
-    return `<details class="trip"><summary><span><b>${esc(fechaTxt(c.fecha))}</b> · <span class="tag ${esc(c.tienda)}">${esc(T[c.tienda]||c.tienda)}</span></span><span class="mono">${eur(c.total)}</span></summary><p>${its.length?esc(its.join(', ')):'Sin productos marcados'}</p></details>`}).join('')}`;
+    return `<details class="trip" data-cid="${esc(c.id)}" ${abiertas.has(c.id)?'open':''}><summary><span><b>${esc(fechaTxt(c.fecha))}</b> · <span class="tag ${esc(c.tienda)}">${esc(T[c.tienda]||c.tienda)}</span></span><span class="mono">${eur(c.total)}</span></summary><p>${its.length?esc(its.join(', ')):'Sin productos marcados'}</p>${canWrite?`<button class="peligro" style="margin-top:6px" data-a="pedirBorrarCompra" data-cid="${esc(c.id)}">Eliminar esta compra</button>`:''}</details>`}).join('')}`;
 }
 function cuenta(t){return compras.filter(c=>c.tienda===t).length}
 function faltan(t){return Math.max(0,(cfg.cada||6)-(cuenta(t)-(cfg.revisado?.[t]||0)))}
@@ -385,6 +385,18 @@ async function borrar(b){
   if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Toca otra vez para borrarlo del todo';return}
   const id=$('#sheet').dataset.id;cerrar();try{await P(id).delete();toast('Producto borrado')}catch(e){fallo(e)}
 }
+let abiertas=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details[data-cid]'))return;if(d.open)abiertas.add(d.dataset.cid);else abiertas.delete(d.dataset.cid)},true);
+function pedirBorrarCompra(cid){
+  const c=compras.find(x=>x.id===cid);if(!c)return;
+  abrir(`<h2>¿Eliminar esta compra?</h2><p>${esc(fechaTxt(c.fecha))} · ${esc(T[c.tienda]||c.tienda)} · <span class="mono">${eur(c.total)}</span><br>Se quitará del historial y de los gastos. Los productos y sus precios no se tocan.</p><div class="acts"><button class="btn ghost" data-a="cerrar">Cancelar</button><button class="btn naranja" style="background:var(--up)" data-a="borrarCompra">Eliminar</button></div>`);
+  $('#sheet').dataset.cid=cid;
+}
+async function borrarCompra(){
+  const cid=$('#sheet').dataset.cid;const c=compras.find(x=>x.id===cid);cerrar();if(!c)return;
+  const {id,...datos}=c;
+  try{await db.collection('compras').doc(cid).delete();abiertas.delete(cid);toast('Compra eliminada',()=>db.collection('compras').doc(cid).set(datos).catch(fallo))}catch(e){fallo(e)}
+}
 async function cambiarCada(d){const c=Math.min(30,Math.max(1,(cfg.cada||6)+d));if(c===cfg.cada)return;cfg={...cfg,cada:c};renderPrecios();try{await db.doc('config/ajustes').set({cada:c,revisado:{...(cfg.revisado||{})}})}catch(e){fallo(e)}}
 
 /* ---------- eventos ---------- */
@@ -415,6 +427,8 @@ document.addEventListener('click',e=>{
   else if(a==='guardarPeso')guardarPeso();
   else if(a==='togPeso')togPeso();
   else if(a==='borrar')borrar(el);
+  else if(a==='pedirBorrarCompra')pedirBorrarCompra(el.dataset.cid);
+  else if(a==='borrarCompra')borrarCompra();
   else if(a==='menos'&&canWrite)cambiarCada(-1);
   else if(a==='mas'&&canWrite)cambiarCada(1);
 });
