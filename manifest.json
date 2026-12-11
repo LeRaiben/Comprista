@@ -1,0 +1,16 @@
+{
+  "name": "Comprista",
+  "short_name": "Comprista",
+  "description": "La lista de la compra de la familia",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ea580c",
+  "theme_color": "#ea580c",
+  "icons": [
+    {"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
