@@ -298,7 +298,7 @@ async function guardarPeso(){
   const e=entradaPeso($('#wG').value,$('#wP').value);cerrar();if(!e)return;
   try{await P(id).update({precios:{[t]:[...(p.precios?.[t]||[]),e].slice(-24)}});toast(`${p.nombre}: ${eur(e.p)}/kg`)}catch(x){fallo(x)}
 }
-async function mover(id,t){const p=prods.get(id);if(!p)return;try{await P(id).update({tienda:t});toast(`${p.nombre} → ${T[t]}`,()=>P(id).update({tienda:''}).catch(fallo))}catch(e){fallo(e)}}
+async function mover(id,t){const p=prods.get(id);if(!p)return;try{await P(id).update({tienda:t})}catch(e){fallo(e)}}
 function editar(id){
   const p=prods.get(id);if(!p)return;
   abrir(`<h2>${esc(p.nombre)}</h2><p>${p.por?'Apuntado por '+esc(p.por):'Detalles'}</p>
@@ -309,7 +309,7 @@ function editar(id){
   $('#sheet').dataset.id=id;
 }
 async function guardarItem(){const id=$('#sheet').dataset.id;const cantidad=$('#eCant').value.trim();const tienda=segVal('tienda');const peso=segVal('peso')==='si';cerrar();try{await P(id).update({cantidad,tienda,peso})}catch(e){fallo(e)}}
-async function quitar(){const id=$('#sheet').dataset.id;const p=prods.get(id);cerrar();try{await P(id).update({enLista:false,enCarro:false});toast(`Quitado: ${p?.nombre||''}`,()=>P(id).update({enLista:true}).catch(fallo))}catch(e){fallo(e)}}
+async function quitar(){const id=$('#sheet').dataset.id;const p=prods.get(id);cerrar();try{await P(id).update({enLista:false,enCarro:false});toast(`Quitado: ${p?.nombre||''}`)}catch(e){fallo(e)}}
 
 function abrirFin(){
   const n=enCarroAqui().length;
@@ -394,8 +394,7 @@ function pedirBorrarCompra(cid){
 }
 async function borrarCompra(){
   const cid=$('#sheet').dataset.cid;const c=compras.find(x=>x.id===cid);cerrar();if(!c)return;
-  const {id,...datos}=c;
-  try{await db.collection('compras').doc(cid).delete();abiertas.delete(cid);toast('Compra eliminada',()=>db.collection('compras').doc(cid).set(datos).catch(fallo))}catch(e){fallo(e)}
+    try{await db.collection('compras').doc(cid).delete();abiertas.delete(cid);toast('Compra eliminada')}catch(e){fallo(e)}
 }
 async function cambiarCada(d){const c=Math.min(30,Math.max(1,(cfg.cada||6)+d));if(c===cfg.cada)return;cfg={...cfg,cada:c};renderPrecios();try{await db.doc('config/ajustes').set({cada:c,revisado:{...(cfg.revisado||{})}})}catch(e){fallo(e)}}
 
