@@ -29,8 +29,8 @@
 html,body{margin:0}
 html,body{height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
-#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
-@media (display-mode:standalone){#app{height:100lvh}}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;height:var(--appH,100dvh)}
+html.hueco nav{padding-bottom:6px}
 #scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:16px}
 .wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{flex:none;background:var(--band);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:0;position:relative;overflow:hidden}
@@ -434,6 +434,15 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- arranque ---------- */
+/* Alto real visible: algunos iOS 26 calculan mal la pantalla en apps de inicio */
+function ajustarAlto(){
+  const h=innerHeight;
+  document.documentElement.style.setProperty('--appH',h+'px');
+  const solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const alto=innerWidth>innerHeight?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);
+  document.documentElement.classList.toggle('hueco',!!solo&&alto-h>20);
+}
+ajustarAlto();addEventListener('resize',ajustarAlto);addEventListener('orientationchange',()=>setTimeout(ajustarAlto,300));
 pintarPerfil();render();
 if(!perfil)elegirPerfil();
 const timer=setTimeout(()=>{if(!ok.p||!ok.c)estado('Sin conexión todavía')},10000);
