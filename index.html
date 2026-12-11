@@ -433,11 +433,23 @@ document.addEventListener('click',e=>{
 
 /* ---------- arranque ---------- */
 /* Alto real visible: algunos iOS 26 calculan mal la pantalla en apps de inicio */
+function medir(){
+  const mk=css=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:-9px;top:0;width:1px;visibility:hidden;'+css;document.body.appendChild(d);const r=d.getBoundingClientRect();d.remove();return r};
+  return {ih:innerHeight,oh:outerHeight,vv:window.visualViewport?Math.round(visualViewport.height):0,vvTop:window.visualViewport?Math.round(visualViewport.offsetTop):0,sh:screen.height,sw:screen.width,ch:document.documentElement.clientHeight,
+    vh:Math.round(mk('height:100vh').height),svh:Math.round(mk('height:100svh').height),lvh:Math.round(mk('height:100lvh').height),dvh:Math.round(mk('height:100dvh').height),
+    eTop:Math.round(mk('height:env(safe-area-inset-top,0px)').height),eBot:Math.round(mk('height:env(safe-area-inset-bottom,0px)').height),
+    fixBot:Math.round(mk('top:auto;bottom:0;height:1px').bottom),solo:!!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)};
+}
+function diag(){
+  if(perfil!=='Rubén')return;const m=medir();let d=$('#diag');
+  if(!d){d=document.createElement('div');d.id='diag';d.style.cssText='font:12px/1.4 ui-monospace,monospace;color:var(--muted);padding:8px 0;white-space:normal;overflow-wrap:anywhere';$('main').prepend(d)}
+  d.textContent='diag '+Object.entries(m).map(([k,v])=>k+'='+v).join(' ');
+}
 function ajustarAlto(){
   const h=innerHeight;
   document.documentElement.style.setProperty('--appH',h+'px');
 }
-ajustarAlto();addEventListener('resize',ajustarAlto);addEventListener('orientationchange',()=>setTimeout(ajustarAlto,300));
+ajustarAlto();addEventListener('resize',ajustarAlto);setTimeout(diag,1500);addEventListener('orientationchange',()=>setTimeout(ajustarAlto,300));
 pintarPerfil();render();
 if(!perfil)elegirPerfil();
 const timer=setTimeout(()=>{if(!ok.p||!ok.c)estado('Sin conexión todavía')},10000);
